@@ -7,7 +7,7 @@ import { authenticateRequest } from '@/lib/auth';
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = authenticateRequest(req);
@@ -15,8 +15,10 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Await params in Next.js 15+
+    const params = await context.params;
+    
     await connectDB();
-
     const body = await req.json();
     const { name, email, phone, password, isActive } = body;
 
@@ -29,6 +31,7 @@ export async function PUT(
     if (email) agent.email = email.toLowerCase();
     if (phone) agent.phone = phone;
     if (typeof isActive === 'boolean') agent.isActive = isActive;
+
     if (password) {
       agent.password = await bcrypt.hash(password, 10);
     }
@@ -50,7 +53,7 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: Promise<{ id: string }> }
 ) {
   try {
     const auth = authenticateRequest(req);
@@ -58,6 +61,9 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    // Await params in Next.js 15+
+    const params = await context.params;
+    
     await connectDB();
 
     const agent = await Agent.findById(params.id);
