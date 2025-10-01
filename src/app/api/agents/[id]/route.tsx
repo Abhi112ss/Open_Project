@@ -5,9 +5,14 @@ import Agent from '@/models/Agent';
 import Lead from '@/models/Lead';
 import { authenticateRequest } from '@/lib/auth';
 
+// Define the proper type for route segment config
+type RouteContext = {
+  params: Promise<{ id: string }>;
+};
+
 export async function PUT(
   req: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  { params }: RouteContext
 ) {
   try {
     const auth = authenticateRequest(req);
@@ -15,14 +20,14 @@ export async function PUT(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Await params in Next.js 15+
-    const params = await context.params;
+    // Await params - this is required in Next.js 15+
+    const { id } = await params;
     
     await connectDB();
     const body = await req.json();
     const { name, email, phone, password, isActive } = body;
 
-    const agent = await Agent.findById(params.id);
+    const agent = await Agent.findById(id);
     if (!agent) {
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
@@ -53,7 +58,7 @@ export async function PUT(
 
 export async function DELETE(
   req: NextRequest,
-  context: { params: Promise<{ id: string }> }
+  { params }: RouteContext
 ) {
   try {
     const auth = authenticateRequest(req);
@@ -61,18 +66,18 @@ export async function DELETE(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // Await params in Next.js 15+
-    const params = await context.params;
+    // Await params - this is required in Next.js 15+
+    const { id } = await params;
     
     await connectDB();
 
-    const agent = await Agent.findById(params.id);
+    const agent = await Agent.findById(id);
     if (!agent) {
       return NextResponse.json({ error: 'Agent not found' }, { status: 404 });
     }
 
-    await Lead.deleteMany({ agentId: params.id });
-    await Agent.findByIdAndDelete(params.id);
+    await Lead.deleteMany({ agentId: id });
+    await Agent.findByIdAndDelete(id);
 
     return NextResponse.json({
       success: true,
